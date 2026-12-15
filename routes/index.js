@@ -486,10 +486,39 @@ router.get('/blacklist', (req, res, next) => {
             items: list.map((item, i) => {
                 item.index = i + 1;
                 item.time = new Date(item.created ? item.created : 0).toISOString();
+                item.expiresTime = item.expires ? new Date(item.expires).toISOString() : false;
                 return item;
             })
         });
     });
+});
+
+router.post('/blacklist/delete', (req, res, next) => {
+    let address = (req.body.address || '').toString().trim();
+    let domain = (req.body.domain || '').toString().trim();
+
+    if (!address || !domain) {
+        req.flash('danger', 'Address and domain are required');
+        return res.redirect('/blacklist');
+    }
+
+    handler.deleteFromBlacklist(
+        {
+            address,
+            domain
+        },
+        (err, message) => {
+            if (err) {
+                return next(err);
+            }
+
+            if (message && message.deleted) {
+                req.flash('success', 'Entry deleted for ' + address + ' and ' + domain);
+            }
+
+            res.redirect('/blacklist');
+        }
+    );
 });
 
 router.get('/suppressionlist', (req, res, next) => {

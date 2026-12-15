@@ -1,8 +1,9 @@
 <h2><span class="glyphicon glyphicon-ban-circle" aria-hidden="true"></span> Blacklisted addresses</h2>
 
 <p>
-    This page lists all domains which have blacklisted a sending IP address. Entries expire in 6 hours but if the issue
-    is not resolved, the IP gets re-added to this list again.
+    This page lists all domains which have blacklisted a sending IP address, on every instance that shares the queue
+    database. The IP is not used for that domain until the entry expires or is deleted here. If the issue is not
+    resolved, the IP gets re-added to this list again.
 </p>
 
 <div class="table-responsive">
@@ -20,6 +21,10 @@
                 </th>
 
                 <th>
+                    Expires
+                </th>
+
+                <th>
                     IP
                 </th>
 
@@ -33,6 +38,10 @@
 
                 <th>
                     Response
+                </th>
+
+                <th>
+                    &nbsp;
                 </th>
             </tr>
 
@@ -48,6 +57,9 @@
                 <td class="datestring" title="{{time}}">
                     {{time}}
                 </td>
+                <td class="datestring-relative" title="{{expiresTime}}">
+                    {{expiresTime}}
+                </td>
                 <td>
                     {{address}}
                 </td>
@@ -59,6 +71,18 @@
                 </td>
                 <td>
                     <small>{{response}}</small>
+                </td>
+                <td>
+                    {{#if expiresTime}}
+                    <form method="post" id="delete-form-{{index}}" action="/blacklist/delete"
+                        onsubmit="return confirm('Are you sure?')">
+                        <input type="hidden" name="address" value="{{address}}" />
+                        <input type="hidden" name="domain" value="{{domain}}" />
+                    </form>
+
+                    <button type="submit" form="delete-form-{{index}}" class="btn btn-link"><span
+                            class="glyphicon glyphicon-trash" aria-hidden="true"></span></button>
+                    {{/if}}
                 </td>
             </tr>
             {{/each}}
