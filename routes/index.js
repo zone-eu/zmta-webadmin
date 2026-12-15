@@ -544,7 +544,7 @@ router.post('/suppressionlist/add', (req, res, next) => {
     let domain = (req.body.domain || '').toString().trim();
 
     if (!address && !domain) {
-        req.flash('danger', 'Empty values');
+        req.flash('danger', 'Email address or domain is required');
         return res.redirect('/suppressionlist');
     }
 
@@ -575,7 +575,7 @@ router.post('/suppressionlist/delete', (req, res, next) => {
     let id = (req.body.id || '').toString().trim();
 
     if (!id) {
-        req.flash('danger', 'Empty values');
+        req.flash('danger', 'Entry ID is required');
         return res.redirect('/suppressionlist');
     }
 
