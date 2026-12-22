@@ -16,6 +16,32 @@
             &nbsp;
         </p>
 
+        <form method="get" action="/zone/{{zone}}/{{type}}" class="form-inline" style="margin-bottom: 10px;">
+            <input type="hidden" name="sort" value="{{sort}}">
+            <input type="hidden" name="order" value="{{order}}">
+            <input type="hidden" name="pageSize" value="{{pageSize}}">
+            <input type="text" class="form-control input-sm" name="q" value="{{filters.q}}" placeholder="Sender or recipient">
+            <input type="text" class="form-control input-sm" name="from" value="{{filters.from}}" placeholder="Sender">
+            <input type="text" class="form-control input-sm" name="recipient" value="{{filters.recipient}}" placeholder="Recipient">
+            <input type="text" class="form-control input-sm" name="response" value="{{filters.response}}" placeholder="Response">
+            <input type="text" class="form-control input-sm" name="user" value="{{filters.user}}" placeholder="User (exact)">
+            <button type="submit" class="btn btn-default btn-sm">
+                <span class="glyphicon glyphicon-filter" aria-hidden="true"></span> Filter</button>
+            {{#if hasFilter}}
+            <a href="/zone/{{zone}}/{{type}}?sort={{sort}}&amp;order={{order}}" class="btn btn-link btn-sm">Clear</a>
+            {{/if}}
+        </form>
+
+        {{#if filterIgnored}}
+        <div class="alert alert-warning">This ZoneMTA does not filter the queue listing, the list below is not filtered.</div>
+        {{/if}}
+
+        {{#if hasTotal}}
+        <p class="text-muted">
+            {{#if totalCapped}}More than {{total}}{{else}}{{total}}{{/if}} deliveries{{#if hasFilter}} match{{/if}}{{#if pages}}{{#unless totalCapped}}, page {{page}} of {{pages}}{{/unless}}{{/if}}
+        </p>
+        {{/if}}
+
         {{#if items}}
 
         <form id="bulk" class="form-inline" style="margin-bottom: 10px;">
@@ -63,7 +89,64 @@
                             </div>
 
                         </th>
-                        <th>Recipient</th>
+                        <th>
+                            <div style="display:flex; justify-content: space-between; flex-direction: row;">
+                                <div>
+                                    Sender
+                                </div>
+
+                                <div>
+
+                                    {{#if sortFrom}}
+
+                                    <a
+                                        href="{{sortBaseUrl}}&amp;sort=from&amp;order={{#if sortOrderAsc}}desc{{else}}asc{{/if}}">
+                                        <span
+                                            class="glyphicon glyphicon-sort-by-attributes{{#if sortOrderDesc}}-alt{{/if}}"
+                                            aria-hidden="true"></span>
+                                    </a>
+
+                                    {{else}}
+                                    <a href="{{sortBaseUrl}}&amp;sort=from&amp;order=asc">
+                                        <span class="glyphicon glyphicon-sort" aria-hidden="true"></span>
+                                    </a>
+                                    {{/if}}
+
+
+                                </div>
+
+                            </div>
+
+                        </th>
+                        <th>
+                            <div style="display:flex; justify-content: space-between; flex-direction: row;">
+                                <div>
+                                    Recipient
+                                </div>
+
+                                <div>
+
+                                    {{#if sortRecipient}}
+
+                                    <a
+                                        href="{{sortBaseUrl}}&amp;sort=recipient&amp;order={{#if sortOrderAsc}}desc{{else}}asc{{/if}}">
+                                        <span
+                                            class="glyphicon glyphicon-sort-by-attributes{{#if sortOrderDesc}}-alt{{/if}}"
+                                            aria-hidden="true"></span>
+                                    </a>
+
+                                    {{else}}
+                                    <a href="{{sortBaseUrl}}&amp;sort=recipient&amp;order=asc">
+                                        <span class="glyphicon glyphicon-sort" aria-hidden="true"></span>
+                                    </a>
+                                    {{/if}}
+
+
+                                </div>
+
+                            </div>
+
+                        </th>
                         <th>
 
                             <div style="display:flex; justify-content: space-between; flex-direction: row;">
@@ -125,6 +208,35 @@
 
                         </th>
                         <th>Failures</th>
+                        <th>
+                            <div style="display:flex; justify-content: space-between; flex-direction: row;">
+                                <div>
+                                    Response
+                                </div>
+
+                                <div>
+
+                                    {{#if sortResponse}}
+
+                                    <a
+                                        href="{{sortBaseUrl}}&amp;sort=response&amp;order={{#if sortOrderAsc}}desc{{else}}asc{{/if}}">
+                                        <span
+                                            class="glyphicon glyphicon-sort-by-attributes{{#if sortOrderDesc}}-alt{{/if}}"
+                                            aria-hidden="true"></span>
+                                    </a>
+
+                                    {{else}}
+                                    <a href="{{sortBaseUrl}}&amp;sort=response&amp;order=asc">
+                                        <span class="glyphicon glyphicon-sort" aria-hidden="true"></span>
+                                    </a>
+                                    {{/if}}
+
+
+                                </div>
+
+                            </div>
+
+                        </th>
                     </tr>
 
                 </thead>
@@ -141,11 +253,15 @@
                             <a href="/message/{{id}}">{{id}}</a>
                         </td>
                         <td>
+                            {{from}}
+                        </td>
+                        <td>
                             {{recipient}}
                         </td>
                         <td class="datestring" title="{{created}}">{{created}}</td>
                         <td class="datestring" title="{{queued}}">{{queued}}</td>
                         <td>{{deferred}}</td>
+                        <td>{{response}}</td>
                     </tr>
                     {{/each}}
 
@@ -154,9 +270,14 @@
         </div>
         {{else}}
         <p>
-            Nothing to show here
+            {{#if hasFilter}}No deliveries match the current filter.{{else}}Nothing to show here{{/if}}
         </p>
         {{/if}}
+
+        <ul class="pager">
+            {{#if prevUrl}}<li class="previous"><a href="{{prevUrl}}">&larr; Previous</a></li>{{/if}}
+            {{#if nextUrl}}<li class="next"><a href="{{nextUrl}}">Next &rarr;</a></li>{{/if}}
+        </ul>
 
     </div>
 </div>

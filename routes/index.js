@@ -1,5 +1,6 @@
 'use strict';
 
+const config = require('wild-config');
 const express = require('express');
 const router = new express.Router();
 const handler = require('../lib/handler');
@@ -43,27 +44,54 @@ router.get('/', (req, res, next) => {
     });
 });
 
+const QUEUE_FILTERS = ['q', 'from', 'recipient', 'response', 'user'];
+
+const queueSchema = Joi.object({
+    sort: Joi.string().valid('id', 'created', 'queued', 'from', 'recipient', 'response').empty('').default('id'),
+    order: Joi.string().valid('asc', 'desc').empty('').default('desc'),
+    page: Joi.number().integer().min(1).empty('').default(1),
+    pageSize: Joi.number().integer().min(1).max(1000).empty('').default(config.pageSize),
+    ...Object.fromEntries(QUEUE_FILTERS.map(key => [key, Joi.string().trim().max(255).empty('')]))
+});
+
 router.get('/zone/:zone/:type', (req, res, next) => {
+    let result = queueSchema.validate(req.query, { convert: true, stripUnknown: true });
+    if (result.error) {
+        req.flash('danger', result.error.message);
+        return res.redirect(`/zone/${encodeURIComponent(req.params.zone)}/${encodeURIComponent(req.params.type)}`);
+    }
+    let { sort, order, page, pageSize } = result.value;
+    let filters = {};
+    for (let key of QUEUE_FILTERS) {
+        if (result.value[key]) {
+            filters[key] = result.value[key];
+        }
+    }
+    let start = (page - 1) * pageSize;
+
     handler.fetchCounter(req.params.zone, (err, counter) => {
         if (err) {
             return next(err);
         }
 
-        let sort = (req.query.sort || '').toString().toLowerCase().trim() || 'id';
-        let order = (req.query.order || '').toString().toLowerCase().trim() || 'desc';
-
-        if (!['id', 'created', 'queued'].includes(sort)) {
-            sort = 'id';
-        }
-
-        if (!['asc', 'desc'].includes(order)) {
-            order = 'desc';
-        }
-
-        handler.fetchQueued(req.params.zone, req.params.type, { sort, order }, (err, queue) => {
+        handler.fetchQueued(req.params.zone, req.params.type, { sort, order, start, pageSize, ...filters }, (err, queue) => {
             if (err) {
                 return next(err);
             }
+
+            // an older ZoneMTA answers without total and ignores the filters
+            let hasTotal = typeof queue.total === 'number';
+            let hasFilter = Object.keys(filters).length > 0;
+            let hasNext = hasTotal && !queue.totalCapped ? start + queue.list.length < queue.total : queue.list.length === pageSize;
+
+            let zoneUrl = `/zone/${encodeURIComponent(req.params.zone)}/${encodeURIComponent(req.params.type)}`;
+            let filterParams = new URLSearchParams(filters);
+            if (pageSize !== config.pageSize) {
+                filterParams.set('pageSize', pageSize);
+            }
+            let pageParams = new URLSearchParams(filterParams);
+            pageParams.set('sort', sort);
+            pageParams.set('order', order);
 
             res.render('zone', {
                 title: req.params.zone,
@@ -73,20 +101,38 @@ router.get('/zone/:zone/:type', (req, res, next) => {
                 isActive: req.params.type !== 'deferred',
                 isDeferred: req.params.type === 'deferred',
                 items: queue.list.map((item, i) => {
-                    item.index = i + 1;
+                    item.index = start + i + 1;
                     return item;
                 }),
+
+                filters,
+                hasFilter,
+                filterIgnored: hasFilter && !hasTotal,
+                sort,
+                order,
+                pageSize,
+
+                hasTotal,
+                total: queue.total,
+                totalCapped: queue.totalCapped,
+                page,
+                pages: hasTotal ? Math.max(Math.ceil(queue.total / pageSize), 1) : false,
+                prevUrl: page > 1 ? `${zoneUrl}?${pageParams}&page=${page - 1}` : false,
+                nextUrl: hasNext ? `${zoneUrl}?${pageParams}&page=${page + 1}` : false,
 
                 sortId: sort === 'id',
                 sortCreated: sort === 'created',
                 sortQueued: sort === 'queued',
+                sortFrom: sort === 'from',
+                sortRecipient: sort === 'recipient',
+                sortResponse: sort === 'response',
 
                 sortOrderAsc: order === 'asc',
                 sortOrderDesc: order === 'desc',
 
                 sortOrder: order,
 
-                sortBaseUrl: `/zone/${encodeURIComponent(req.params.zone)}/${encodeURIComponent(req.params.type)}?s=1`
+                sortBaseUrl: `${zoneUrl}?${filterParams.size ? filterParams + '&' : ''}s=1`
             });
         });
     });
