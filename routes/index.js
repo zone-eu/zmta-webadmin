@@ -508,7 +508,7 @@ router.get('/suppressionlist', (req, res, next) => {
     });
 });
 
-router.post('/suppressionlist/add', (req, res, next) => {
+router.post('/suppressionlist/add', (req, res) => {
     let address = (req.body.address || '').toString().trim();
     let domain = (req.body.domain || '').toString().trim();
 
@@ -524,11 +524,8 @@ router.post('/suppressionlist/add', (req, res, next) => {
         },
         (err, message) => {
             if (err) {
-                return next(err);
-            }
-
-            if (err) {
                 req.flash('danger', err.message);
+                return res.redirect('/suppressionlist');
             }
 
             if (message && message.suppressed) {
@@ -540,7 +537,7 @@ router.post('/suppressionlist/add', (req, res, next) => {
     );
 });
 
-router.post('/suppressionlist/delete', (req, res, next) => {
+router.post('/suppressionlist/delete', (req, res) => {
     let id = (req.body.id || '').toString().trim();
 
     if (!id) {
@@ -554,11 +551,8 @@ router.post('/suppressionlist/delete', (req, res, next) => {
         },
         (err, message) => {
             if (err) {
-                return next(err);
-            }
-
-            if (err) {
                 req.flash('danger', err.message);
+                return res.redirect('/suppressionlist');
             }
 
             if (message && message.deleted) {
