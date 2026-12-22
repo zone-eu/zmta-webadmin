@@ -476,6 +476,53 @@ router.post('/send-now', (req, res, next) => {
     });
 });
 
+const bulkSchema = Joi.object({
+    items: Joi.array()
+        .items(
+            Joi.object({
+                id: Joi.string().hex().max(100).required(),
+                seq: Joi.string().hex().max(10).required()
+            })
+        )
+        .min(1)
+        .max(1000)
+        .required()
+});
+
+// runs action on every selected delivery, at most 10 at a time
+function bulkRoute(action) {
+    return async (req, res) => {
+        let result = bulkSchema.validate(req.body, { abortEarly: false, stripUnknown: true });
+        if (result.error) {
+            return res.status(400).json({ error: result.error.message });
+        }
+
+        let items = result.value.items;
+        let done = 0;
+        let errors = [];
+        let next = 0;
+
+        let worker = async () => {
+            while (next < items.length) {
+                let { id, seq } = items[next++];
+                try {
+                    await util.promisify(action)(id, seq);
+                    done++;
+                } catch (err) {
+                    errors.push({ id, seq, error: err.message });
+                }
+            }
+        };
+
+        await Promise.all(Array.from({ length: Math.min(10, items.length) }, worker));
+        res.json({ done, failed: errors.length, errors });
+    };
+}
+
+router.post('/bulk-delete', bulkRoute(handler.deleteMessage));
+
+router.post('/bulk-send-now', bulkRoute(handler.sendMessages));
+
 router.get('/blacklist', (req, res, next) => {
     handler.fetchBlacklist((err, list) => {
         if (err) {

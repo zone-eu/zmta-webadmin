@@ -18,6 +18,13 @@
 
         {{#if items}}
 
+        <form id="bulk" class="form-inline" style="margin-bottom: 10px;">
+            <span id="bulk-count">0</span> selected
+            <button type="button" class="btn btn-default btn-sm" data-action="/bulk-send-now" data-confirm="Send %d deliveries now?" disabled>
+                <span class="glyphicon glyphicon-send" aria-hidden="true"></span> Send now</button>
+            <button type="button" class="btn btn-danger btn-sm" data-action="/bulk-delete" data-confirm="Delete %d deliveries? This cannot be undone." disabled>
+                <span class="glyphicon glyphicon-trash" aria-hidden="true"></span> Delete</button>
+        </form>
 
         <div class="table-responsive">
             <table class="table table-bordered table-striped table-hover table-condensed">
@@ -25,6 +32,7 @@
                 <thead>
 
                     <tr>
+                        <th><input type="checkbox" id="bulk-all" title="Select all on this page"></th>
                         <th class="col-md-1">#</th>
                         <th>
                             <div style="display:flex; justify-content: space-between; flex-direction: row;">
@@ -125,6 +133,7 @@
 
                     {{#each items}}
                     <tr>
+                        <td><input type="checkbox" class="bulk-row" data-id="{{id}}" data-seq="{{seq}}"></td>
                         <th>
                             {{index}}
                         </th>
@@ -151,3 +160,75 @@
 
     </div>
 </div>
+
+<script>
+    (function () {
+        var form = document.getElementById('bulk');
+        if (!form) {
+            return;
+        }
+        var all = document.getElementById('bulk-all');
+        var rows = Array.prototype.slice.call(document.querySelectorAll('.bulk-row'));
+        var buttons = Array.prototype.slice.call(form.querySelectorAll('button'));
+
+        function selected() {
+            return rows.filter(function (row) {
+                return row.checked;
+            });
+        }
+
+        function update() {
+            var count = selected().length;
+            document.getElementById('bulk-count').textContent = count;
+            all.checked = count > 0 && count === rows.length;
+            all.indeterminate = count > 0 && count < rows.length;
+            buttons.forEach(function (button) {
+                button.disabled = !count;
+            });
+        }
+
+        all.addEventListener('change', function () {
+            rows.forEach(function (row) {
+                row.checked = all.checked;
+            });
+            update();
+        });
+        rows.forEach(function (row) {
+            row.addEventListener('change', update);
+        });
+
+        buttons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                var items = selected().map(function (row) {
+                    return { id: row.dataset.id, seq: row.dataset.seq };
+                });
+                if (!confirm(button.dataset.confirm.replace('%d', items.length))) {
+                    return;
+                }
+                buttons.forEach(function (b) {
+                    b.disabled = true;
+                });
+                fetch(button.dataset.action, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ items: items })
+                })
+                    .then(function (response) {
+                        return response.json();
+                    })
+                    .then(function (result) {
+                        if (result.error) {
+                            alert(result.error);
+                        } else if (result.failed) {
+                            alert(result.done + ' done, ' + result.failed + ' failed: ' + result.errors[0].error);
+                        }
+                        window.location.reload();
+                    })
+                    .catch(function (err) {
+                        alert(err.message);
+                        update();
+                    });
+            });
+        });
+    })();
+</script>
