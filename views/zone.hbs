@@ -1,3 +1,10 @@
+<p>
+    <a href="/" class="btn btn-default btn-xs">
+        <span class="glyphicon glyphicon-arrow-left" aria-hidden="true"></span> Dashboard</a>
+    <a href="{{pageUrl}}" class="btn btn-default btn-xs">
+        <span class="glyphicon glyphicon-refresh" aria-hidden="true"></span> Refresh</a>
+</p>
+
 <h2><span class="glyphicon glyphicon-tasks" aria-hidden="true"></span> <a href="/zone/{{zone}}/{{type}}">{{zone}}</a>
 </h2>
 
@@ -20,17 +27,37 @@
             <input type="hidden" name="sort" value="{{sort}}">
             <input type="hidden" name="order" value="{{order}}">
             <input type="hidden" name="pageSize" value="{{pageSize}}">
-            <input type="text" class="form-control input-sm" name="q" value="{{filters.q}}" placeholder="Sender or recipient">
-            <input type="text" class="form-control input-sm" name="from" value="{{filters.from}}" placeholder="Sender">
-            <input type="text" class="form-control input-sm" name="recipient" value="{{filters.recipient}}" placeholder="Recipient">
-            <input type="text" class="form-control input-sm" name="response" value="{{filters.response}}" placeholder="Response">
-            <input type="text" class="form-control input-sm" name="user" value="{{filters.user}}" placeholder="User (exact)">
+            {{!-- only the shown set of fields is enabled, so only it is submitted --}}
+            <span class="filter-set" {{#if advancedFilter}}hidden{{/if}}>
+                <input type="text" class="form-control input-sm" name="q" value="{{filters.q}}" placeholder="Sender or recipient" {{#if advancedFilter}}disabled{{/if}}>
+            </span>
+            <span class="filter-set" {{#unless advancedFilter}}hidden{{/unless}}>
+                <input type="text" class="form-control input-sm" name="from" value="{{filters.from}}" placeholder="Sender" {{#unless advancedFilter}}disabled{{/unless}}>
+                <input type="text" class="form-control input-sm" name="recipient" value="{{filters.recipient}}" placeholder="Recipient" {{#unless advancedFilter}}disabled{{/unless}}>
+                <input type="text" class="form-control input-sm" name="response" value="{{filters.response}}" placeholder="Response" {{#unless advancedFilter}}disabled{{/unless}}>
+                <input type="text" class="form-control input-sm" name="user" value="{{filters.user}}" placeholder="User (exact)" {{#unless advancedFilter}}disabled{{/unless}}>
+            </span>
             <button type="submit" class="btn btn-default btn-sm">
                 <span class="glyphicon glyphicon-filter" aria-hidden="true"></span> Filter</button>
             {{#if hasFilter}}
             <a href="/zone/{{zone}}/{{type}}?sort={{sort}}&amp;order={{order}}" class="btn btn-link btn-sm">Clear</a>
             {{/if}}
+            <a href="#" id="filter-toggle" class="btn btn-link btn-sm">{{#if advancedFilter}}Simple{{else}}Advanced{{/if}}</a>
         </form>
+
+        <script>
+            document.getElementById('filter-toggle').addEventListener('click', function (e) {
+                e.preventDefault();
+                var sets = document.querySelectorAll('.filter-set');
+                Array.prototype.forEach.call(sets, function (set) {
+                    set.hidden = !set.hidden;
+                    Array.prototype.forEach.call(set.querySelectorAll('input'), function (input) {
+                        input.disabled = set.hidden;
+                    });
+                });
+                this.textContent = sets[0].hidden ? 'Simple' : 'Advanced';
+            });
+        </script>
 
         {{#if filterIgnored}}
         <div class="alert alert-warning">This ZoneMTA does not filter the queue listing, the list below is not filtered.</div>

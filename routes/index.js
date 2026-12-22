@@ -108,6 +108,7 @@ router.get('/zone/:zone/:type', (req, res, next) => {
                 filters,
                 hasFilter,
                 filterIgnored: hasFilter && !hasTotal,
+                advancedFilter: ['from', 'recipient', 'response', 'user'].some(key => filters[key]),
                 sort,
                 order,
                 pageSize,
@@ -117,6 +118,7 @@ router.get('/zone/:zone/:type', (req, res, next) => {
                 totalCapped: queue.totalCapped,
                 page,
                 pages: hasTotal ? Math.max(Math.ceil(queue.total / pageSize), 1) : false,
+                pageUrl: `${zoneUrl}?${pageParams}&page=${page}`,
                 prevUrl: page > 1 ? `${zoneUrl}?${pageParams}&page=${page - 1}` : false,
                 nextUrl: hasNext ? `${zoneUrl}?${pageParams}&page=${page + 1}` : false,
 
