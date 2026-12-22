@@ -13,6 +13,7 @@ secret = "a cat" # cookie secret
 maxPostSize = "5MB"
 apiServer = "http://localhost:12080" # ZoneMTA API location
 counterPrefix = "zmta"
+pageSize = 100 # queue rows per page
 
 # mongodb database name
 logsdb = "logs"

@@ -1,3 +1,10 @@
+<p>
+    <a href="/" class="btn btn-default btn-xs">
+        <span class="glyphicon glyphicon-arrow-left" aria-hidden="true"></span> Dashboard</a>
+    <a href="{{pageUrl}}" class="btn btn-default btn-xs">
+        <span class="glyphicon glyphicon-refresh" aria-hidden="true"></span> Refresh</a>
+</p>
+
 <h2><span class="glyphicon glyphicon-tasks" aria-hidden="true"></span> <a href="/zone/{{zone}}/{{type}}">{{zone}}</a>
 </h2>
 
@@ -16,8 +23,61 @@
             &nbsp;
         </p>
 
+        <form method="get" action="/zone/{{zone}}/{{type}}" class="form-inline" style="margin-bottom: 10px;">
+            <input type="hidden" name="sort" value="{{sort}}">
+            <input type="hidden" name="order" value="{{order}}">
+            <input type="hidden" name="pageSize" value="{{pageSize}}">
+            {{!-- only the shown set of fields is enabled, so only it is submitted --}}
+            <span class="filter-set" {{#if advancedFilter}}hidden{{/if}}>
+                <input type="text" class="form-control input-sm" name="q" value="{{filters.q}}" placeholder="Sender or recipient" {{#if advancedFilter}}disabled{{/if}}>
+            </span>
+            <span class="filter-set" {{#unless advancedFilter}}hidden{{/unless}}>
+                <input type="text" class="form-control input-sm" name="from" value="{{filters.from}}" placeholder="Sender" {{#unless advancedFilter}}disabled{{/unless}}>
+                <input type="text" class="form-control input-sm" name="recipient" value="{{filters.recipient}}" placeholder="Recipient" {{#unless advancedFilter}}disabled{{/unless}}>
+                <input type="text" class="form-control input-sm" name="response" value="{{filters.response}}" placeholder="Response" {{#unless advancedFilter}}disabled{{/unless}}>
+                <input type="text" class="form-control input-sm" name="user" value="{{filters.user}}" placeholder="User (exact)" {{#unless advancedFilter}}disabled{{/unless}}>
+            </span>
+            <button type="submit" class="btn btn-default btn-sm">
+                <span class="glyphicon glyphicon-filter" aria-hidden="true"></span> Filter</button>
+            {{#if hasFilter}}
+            <a href="/zone/{{zone}}/{{type}}?sort={{sort}}&amp;order={{order}}" class="btn btn-link btn-sm">Clear</a>
+            {{/if}}
+            <a href="#" id="filter-toggle" class="btn btn-link btn-sm">{{#if advancedFilter}}Simple{{else}}Advanced{{/if}}</a>
+        </form>
+
+        <script>
+            document.getElementById('filter-toggle').addEventListener('click', function (e) {
+                e.preventDefault();
+                var sets = document.querySelectorAll('.filter-set');
+                Array.prototype.forEach.call(sets, function (set) {
+                    set.hidden = !set.hidden;
+                    Array.prototype.forEach.call(set.querySelectorAll('input'), function (input) {
+                        input.disabled = set.hidden;
+                    });
+                });
+                this.textContent = sets[0].hidden ? 'Simple' : 'Advanced';
+            });
+        </script>
+
+        {{#if filterIgnored}}
+        <div class="alert alert-warning">This ZoneMTA does not filter the queue listing, the list below is not filtered.</div>
+        {{/if}}
+
+        {{#if hasTotal}}
+        <p class="text-muted">
+            {{#if totalCapped}}More than {{total}}{{else}}{{total}}{{/if}} deliveries{{#if hasFilter}} match{{/if}}{{#if pages}}{{#unless totalCapped}}, page {{page}} of {{pages}}{{/unless}}{{/if}}
+        </p>
+        {{/if}}
+
         {{#if items}}
 
+        <form id="bulk" class="form-inline" style="margin-bottom: 10px;">
+            <span id="bulk-count">0</span> selected
+            <button type="button" class="btn btn-default btn-sm" data-action="/bulk-send-now" data-confirm="Send %d deliveries now?" disabled>
+                <span class="glyphicon glyphicon-send" aria-hidden="true"></span> Send now</button>
+            <button type="button" class="btn btn-danger btn-sm" data-action="/bulk-delete" data-confirm="Delete %d deliveries? This cannot be undone." disabled>
+                <span class="glyphicon glyphicon-trash" aria-hidden="true"></span> Delete</button>
+        </form>
 
         <div class="table-responsive">
             <table class="table table-bordered table-striped table-hover table-condensed">
@@ -25,6 +85,7 @@
                 <thead>
 
                     <tr>
+                        <th><input type="checkbox" id="bulk-all" title="Select all on this page"></th>
                         <th class="col-md-1">#</th>
                         <th>
                             <div style="display:flex; justify-content: space-between; flex-direction: row;">
@@ -55,7 +116,64 @@
                             </div>
 
                         </th>
-                        <th>Recipient</th>
+                        <th>
+                            <div style="display:flex; justify-content: space-between; flex-direction: row;">
+                                <div>
+                                    Sender
+                                </div>
+
+                                <div>
+
+                                    {{#if sortFrom}}
+
+                                    <a
+                                        href="{{sortBaseUrl}}&amp;sort=from&amp;order={{#if sortOrderAsc}}desc{{else}}asc{{/if}}">
+                                        <span
+                                            class="glyphicon glyphicon-sort-by-attributes{{#if sortOrderDesc}}-alt{{/if}}"
+                                            aria-hidden="true"></span>
+                                    </a>
+
+                                    {{else}}
+                                    <a href="{{sortBaseUrl}}&amp;sort=from&amp;order=asc">
+                                        <span class="glyphicon glyphicon-sort" aria-hidden="true"></span>
+                                    </a>
+                                    {{/if}}
+
+
+                                </div>
+
+                            </div>
+
+                        </th>
+                        <th>
+                            <div style="display:flex; justify-content: space-between; flex-direction: row;">
+                                <div>
+                                    Recipient
+                                </div>
+
+                                <div>
+
+                                    {{#if sortRecipient}}
+
+                                    <a
+                                        href="{{sortBaseUrl}}&amp;sort=recipient&amp;order={{#if sortOrderAsc}}desc{{else}}asc{{/if}}">
+                                        <span
+                                            class="glyphicon glyphicon-sort-by-attributes{{#if sortOrderDesc}}-alt{{/if}}"
+                                            aria-hidden="true"></span>
+                                    </a>
+
+                                    {{else}}
+                                    <a href="{{sortBaseUrl}}&amp;sort=recipient&amp;order=asc">
+                                        <span class="glyphicon glyphicon-sort" aria-hidden="true"></span>
+                                    </a>
+                                    {{/if}}
+
+
+                                </div>
+
+                            </div>
+
+                        </th>
                         <th>
 
                             <div style="display:flex; justify-content: space-between; flex-direction: row;">
@@ -117,6 +235,35 @@
 
                         </th>
                         <th>Failures</th>
+                        <th>
+                            <div style="display:flex; justify-content: space-between; flex-direction: row;">
+                                <div>
+                                    Response
+                                </div>
+
+                                <div>
+
+                                    {{#if sortResponse}}
+
+                                    <a
+                                        href="{{sortBaseUrl}}&amp;sort=response&amp;order={{#if sortOrderAsc}}desc{{else}}asc{{/if}}">
+                                        <span
+                                            class="glyphicon glyphicon-sort-by-attributes{{#if sortOrderDesc}}-alt{{/if}}"
+                                            aria-hidden="true"></span>
+                                    </a>
+
+                                    {{else}}
+                                    <a href="{{sortBaseUrl}}&amp;sort=response&amp;order=asc">
+                                        <span class="glyphicon glyphicon-sort" aria-hidden="true"></span>
+                                    </a>
+                                    {{/if}}
+
+
+                                </div>
+
+                            </div>
+
+                        </th>
                     </tr>
 
                 </thead>
@@ -125,6 +272,7 @@
 
                     {{#each items}}
                     <tr>
+                        <td><input type="checkbox" class="bulk-row" data-id="{{id}}" data-seq="{{seq}}"></td>
                         <th>
                             {{index}}
                         </th>
@@ -132,11 +280,15 @@
                             <a href="/message/{{id}}">{{id}}</a>
                         </td>
                         <td>
+                            {{from}}
+                        </td>
+                        <td>
                             {{recipient}}
                         </td>
                         <td class="datestring" title="{{created}}">{{created}}</td>
                         <td class="datestring" title="{{queued}}">{{queued}}</td>
                         <td>{{deferred}}</td>
+                        <td>{{response}}</td>
                     </tr>
                     {{/each}}
 
@@ -145,9 +297,86 @@
         </div>
         {{else}}
         <p>
-            Nothing to show here
+            {{#if hasFilter}}No deliveries match the current filter.{{else}}Nothing to show here{{/if}}
         </p>
         {{/if}}
 
+        <ul class="pager">
+            {{#if prevUrl}}<li class="previous"><a href="{{prevUrl}}">&larr; Previous</a></li>{{/if}}
+            {{#if nextUrl}}<li class="next"><a href="{{nextUrl}}">Next &rarr;</a></li>{{/if}}
+        </ul>
+
     </div>
 </div>
+
+<script>
+    (function () {
+        var form = document.getElementById('bulk');
+        if (!form) {
+            return;
+        }
+        var all = document.getElementById('bulk-all');
+        var rows = Array.prototype.slice.call(document.querySelectorAll('.bulk-row'));
+        var buttons = Array.prototype.slice.call(form.querySelectorAll('button'));
+
+        function selected() {
+            return rows.filter(function (row) {
+                return row.checked;
+            });
+        }
+
+        function update() {
+            var count = selected().length;
+            document.getElementById('bulk-count').textContent = count;
+            all.checked = count > 0 && count === rows.length;
+            all.indeterminate = count > 0 && count < rows.length;
+            buttons.forEach(function (button) {
+                button.disabled = !count;
+            });
+        }
+
+        all.addEventListener('change', function () {
+            rows.forEach(function (row) {
+                row.checked = all.checked;
+            });
+            update();
+        });
+        rows.forEach(function (row) {
+            row.addEventListener('change', update);
+        });
+
+        buttons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                var items = selected().map(function (row) {
+                    return { id: row.dataset.id, seq: row.dataset.seq };
+                });
+                if (!confirm(button.dataset.confirm.replace('%d', items.length))) {
+                    return;
+                }
+                buttons.forEach(function (b) {
+                    b.disabled = true;
+                });
+                fetch(button.dataset.action, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ items: items })
+                })
+                    .then(function (response) {
+                        return response.json();
+                    })
+                    .then(function (result) {
+                        if (result.error) {
+                            alert(result.error);
+                        } else if (result.failed) {
+                            alert(result.done + ' done, ' + result.failed + ' failed: ' + result.errors[0].error);
+                        }
+                        window.location.reload();
+                    })
+                    .catch(function (err) {
+                        alert(err.message);
+                        update();
+                    });
+            });
+        });
+    })();
+</script>
