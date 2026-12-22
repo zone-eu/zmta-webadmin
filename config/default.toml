@@ -12,6 +12,8 @@ httplog = "dev"
 secret = "a cat" # cookie secret
 maxPostSize = "5MB"
 apiServer = "http://localhost:12080" # ZoneMTA API location
+apiUser = ""
+apiPass = ""
 counterPrefix = "zmta"
 
 # mongodb database name
